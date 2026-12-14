@@ -63,6 +63,32 @@ func (ul *UserLogic) mapUserToResp(user *sysManagement.UserModel) *user_pb.UserR
 	}
 }
 
+func (ul *UserLogic) buildLoginResp(user *sysManagement.UserModel) (*user_pb.LoginResp, error) {
+	userWithRoles, err := ul.svcCtx.UserService.GetByIDWithRoles(ul.ctx, user.ID)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "login failed: %v", err)
+	}
+	if userWithRoles == nil {
+		return nil, status.Errorf(codes.Internal, "login failed: user not found")
+	}
+
+	roleIds := make([]int64, 0, len(userWithRoles.Roles))
+	for _, role := range userWithRoles.Roles {
+		roleIds = append(roleIds, int64(role.ID))
+	}
+
+	token, expireAt, err := ul.svcCtx.JWT.CreateToken(int64(user.ID), user.Username, roleIds)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to generate token: %v", err)
+	}
+
+	return &user_pb.LoginResp{
+		Token:     token,
+		User:      ul.mapUserToResp(userWithRoles),
+		ExpiresAt: expireAt.Format("2006-01-02 15:04:05.000000"),
+	}, nil
+}
+
 func (ul *UserLogic) Login(in *user_pb.LoginReq) (*user_pb.LoginResp, error) {
 	user, err := ul.svcCtx.UserService.GetByUsername(ul.ctx, in.Username)
 	if err != nil {
@@ -83,27 +109,33 @@ func (ul *UserLogic) Login(in *user_pb.LoginReq) (*user_pb.LoginResp, error) {
 		return nil, status.Errorf(codes.PermissionDenied, "account is disabled")
 	}
 
-	// Load user roles for JWT claims
-	userWithRoles, err := ul.svcCtx.UserService.GetByIDWithRoles(ul.ctx, user.ID)
+	return ul.buildLoginResp(user)
+}
+
+// LdapLogin authenticates a company directory account and issues the same JWT
+// returned by local login, creating a local user on first successful login.
+func (ul *UserLogic) LdapLogin(in *user_pb.LdapLoginReq) (*user_pb.LoginResp, error) {
+	if !ul.svcCtx.Config.LDAP.Enabled {
+		return nil, status.Error(codes.Unimplemented, "ldap login is disabled")
+	}
+
+	identity, err := ul.svcCtx.LDAPService.Authenticate(in.Username, in.Password)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "login failed: %v", err)
+		return nil, status.Error(codes.Unauthenticated, "invalid LDAP credentials")
 	}
 
-	roleIds := make([]int64, 0, len(userWithRoles.Roles))
-	for _, role := range userWithRoles.Roles {
-		roleIds = append(roleIds, int64(role.ID))
-	}
-
-	token, expireAt, err := ul.svcCtx.JWT.CreateToken(int64(user.ID), user.Username, roleIds)
+	user, err := ul.svcCtx.UserService.ResolveLDAPUser(ul.ctx, identity, ul.svcCtx.Config.LDAP)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to generate token: %v", err)
+		return nil, status.Errorf(codes.Internal, "ldap login failed: %v", err)
+	}
+	if user == nil {
+		return nil, status.Error(codes.PermissionDenied, "no local account for LDAP user")
+	}
+	if !user.Active {
+		return nil, status.Error(codes.PermissionDenied, "account is disabled")
 	}
 
-	return &user_pb.LoginResp{
-		Token:     token,
-		User:      ul.mapUserToResp(userWithRoles),
-		ExpiresAt: expireAt.Format("2006-01-02 15:04:05.000000"),
-	}, nil
+	return ul.buildLoginResp(user)
 }
 
 func (ul *UserLogic) GetUserInfo(in *common_pb.IdReq) (*user_pb.UserResp, error) {

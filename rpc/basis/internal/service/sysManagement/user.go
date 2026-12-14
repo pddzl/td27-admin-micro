@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/core/logx"
 
 	"td27/pkg/tool"
 
+	"td27/rpc/basis/internal/config"
 	"td27/rpc/basis/internal/model/common"
 	"td27/rpc/basis/internal/model/sysManagement"
 	sysManagementRepo "td27/rpc/basis/internal/repository/sysManagement"
@@ -129,6 +131,66 @@ func (s *UserService) GetUserRoles(ctx context.Context, userID uint) ([]*sysMana
 
 func (s *UserService) GetRolesByUserIDs(ctx context.Context, userIDs []uint) (map[uint][]*sysManagement.RoleModel, error) {
 	return s.roleRepo.GetRolesByUserIDs(ctx, userIDs)
+}
+
+// ResolveLDAPUser finds the local user for an authenticated LDAP identity,
+// creating one with configured default roles when sign-up is enabled.
+func (s *UserService) ResolveLDAPUser(ctx context.Context, identity *LDAPIdentity, cfg config.LDAP) (*sysManagement.UserModel, error) {
+	if identity == nil || identity.DN == "" {
+		return nil, errors.New("missing LDAP identity")
+	}
+
+	user, err := s.userRepo.FindOneByLDAPDN(ctx, identity.DN)
+	if err != nil {
+		return nil, err
+	}
+	if user != nil {
+		return user, nil
+	}
+
+	username := identity.Username
+	if username == "" {
+		username = identity.DN
+	}
+	user, err = s.userRepo.FindOneByUsername(ctx, username)
+	if err != nil {
+		return nil, err
+	}
+	if user != nil {
+		// Link the existing local account to the LDAP identity.
+		if err := s.userRepo.SetLDAPDN(ctx, user.ID, identity.DN); err != nil {
+			return nil, err
+		}
+		return user, nil
+	}
+
+	if !cfg.AllowSignUp {
+		return nil, nil
+	}
+
+	// LDAP users authenticate against the directory; generate an unusable local
+	// password hash so local password login cannot succeed.
+	passwordHash, err := tool.HashPassword(uuid.New().String())
+	if err != nil {
+		return nil, fmt.Errorf("hash LDAP user password: %w", err)
+	}
+
+	user = &sysManagement.UserModel{
+		Username: username,
+		Password: passwordHash,
+		Email:    identity.Email,
+		LDAPDN:   identity.DN,
+		Active:   true,
+	}
+	if err := s.userRepo.Create(ctx, user); err != nil {
+		return nil, err
+	}
+	if len(cfg.DefaultRoleIDs) > 0 {
+		if err := s.AssignRoles(ctx, user.ID, cfg.DefaultRoleIDs); err != nil {
+			return nil, err
+		}
+	}
+	return user, nil
 }
 
 // VerifyPassword verifies the plaintext password against the stored hash.

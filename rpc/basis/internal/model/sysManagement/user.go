@@ -11,6 +11,7 @@ type UserModel struct {
 	Password string       `json:"-" db:"password"`
 	Phone    string       `json:"phone" db:"phone"`
 	Email    string       `json:"email" db:"email"`
+	LDAPDN   string       `json:"-" db:"ldap_dn"`
 	Active   bool         `json:"active" db:"active"`
 	DeptID   uint         `json:"deptId" db:"dept_id"`
 	Roles    []*RoleModel `json:"roles" gorm:"many2many:sys_management_user_roles;joinForeignKey:user_id;joinReferences:role_id" db:"-"`

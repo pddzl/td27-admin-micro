@@ -11,6 +11,7 @@ import { useUserStore } from "@/pinia/stores/user_n"
 
 const router = useRouter()
 const loginFormRef = ref<FormInstance | null>(null)
+const loginMode = ref<"password" | "ldap">("password")
 
 // Theme
 const { activeThemeName, setTheme, initTheme } = useTheme()
@@ -57,13 +58,15 @@ function handleLogin() {
   loginFormRef.value?.validate(async (valid) => {
     if (valid) {
       loading.value = true
-      await useUserStore()
-        .login({
-          username: loginFormData.username,
-          password: loginFormData.password,
-          captcha: loginFormData.captcha,
-          captcha_id: loginFormData.captcha_id
-        })
+      const store = useUserStore()
+      const credentials = {
+        username: loginFormData.username,
+        password: loginFormData.password,
+        captcha: loginFormData.captcha,
+        captcha_id: loginFormData.captcha_id
+      }
+      const loginRequest = loginMode.value === "ldap" ? store.ldapLogin(credentials) : store.login(credentials)
+      await loginRequest
         .then(() => {
           // 支持 ?redirect= 登录后回跳，仅接受站内路径，防止开放重定向
           const redirect = router.currentRoute.value.query.redirect
@@ -119,6 +122,10 @@ createCode()
       <p class="p2">
         Enjoy yourself with Golang and Vue
       </p>
+      <el-tabs v-model="loginMode" class="login-tabs" stretch>
+        <el-tab-pane label="账号登录" name="password" />
+        <el-tab-pane label="LDAP 登录" name="ldap" />
+      </el-tabs>
       <el-form ref="loginFormRef" :model="loginFormData" :rules="loginFormRules" @keyup.enter="handleLogin">
         <el-form-item prop="username">
           <el-input
@@ -196,6 +203,10 @@ createCode()
       text-align: center;
       font-size: 14px;
       color: rgba(0, 0, 0, 0.45);
+    }
+
+    .login-tabs {
+      margin-bottom: 10px;
     }
 
     :deep(.el-input-group__append) {

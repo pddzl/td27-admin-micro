@@ -74,3 +74,24 @@ System:
   app-name: basis-rpc
   operation-log: true
   max-upload-size: 10
+
+# LDAP authentication configuration
+# Keep bind-password and CA material in gitignored deploy/k8s-configs/basis.yaml in production.
+LDAP:
+  enabled: false
+  host: ""
+  port: 389
+  use-ssl: false
+  start-tls: false
+  ssl-skip-verify: false
+  root-ca-cert: ""
+  bind-dn: ""
+  bind-password: ""
+  search-base-dns: []
+  search-filter: "(uid=%s)"
+  attributes:
+    username: uid
+    email: mail
+    name: cn
+  allow-sign-up: true
+  default-role-ids: []

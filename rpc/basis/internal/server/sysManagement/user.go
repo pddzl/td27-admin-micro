@@ -64,3 +64,8 @@ func (us *UserServer) Login(ctx context.Context, in *user_pb.LoginReq) (*user_pb
 	ul := sysManagement.NewUserLogic(ctx, us.svcCtx)
 	return ul.Login(in)
 }
+
+func (us *UserServer) LdapLogin(ctx context.Context, in *user_pb.LdapLoginReq) (*user_pb.LoginResp, error) {
+	ul := sysManagement.NewUserLogic(ctx, us.svcCtx)
+	return ul.LdapLogin(in)
+}

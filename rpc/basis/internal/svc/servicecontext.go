@@ -52,6 +52,7 @@ type ServiceContext struct {
 
 	// Services
 	UserService   *sysManagementService.UserService
+	LDAPService   *sysManagementService.LDAPService
 	RoleService   *sysManagementService.RoleService
 	PermService   *sysManagementService.PermissionService
 	ElevService   *sysManagementService.ElevationService
@@ -251,6 +252,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 
 	// Initialize Services
 	userService := sysManagementService.NewUserService(userRepo, roleRepo)
+	ldapService := sysManagementService.NewLDAPService(c.LDAP)
 	roleService := sysManagementService.NewRoleService(roleRepo, permRepo, userRepo, casbinEnforcer)
 	permService := sysManagementService.NewPermissionService(permRepo, roleRepo, casbinEnforcer)
 	elevService := sysManagementService.NewElevationService(elevRepo, roleRepo)
@@ -297,6 +299,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 
 		// Services
 		UserService:   userService,
+		LDAPService:   ldapService,
 		RoleService:   roleService,
 		PermService:   permService,
 		ElevService:   elevService,

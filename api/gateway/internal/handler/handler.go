@@ -32,6 +32,7 @@ func RegisterHandlers(server *rest.Server, svcCtx *svc.ServiceContext) {
 	opRecordMiddleware := middleware.NewOperationRecordMiddleware(svcCtx)
 
 	loginHandler := sysManagement.NewLoginHandler(svcCtx)
+	ldapLoginHandler := sysManagement.NewLdapLoginHandler(svcCtx)
 	captchaHandler := sysManagement.NewCaptchaHandler(svcCtx)
 	logoutHandler := sysManagement.NewLogoutHandler(svcCtx)
 	deptHandler := sysManagement.NewDeptHandler(svcCtx)
@@ -60,6 +61,11 @@ func RegisterHandlers(server *rest.Server, svcCtx *svc.ServiceContext) {
 		Method:  http.MethodPost,
 		Path:    "/login",
 		Handler: loginHandler.Login,
+	})
+	server.AddRoute(rest.Route{
+		Method:  http.MethodPost,
+		Path:    "/ldap-login",
+		Handler: ldapLoginHandler.LdapLogin,
 	})
 	server.AddRoute(rest.Route{
 		Method:  http.MethodPost,

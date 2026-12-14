@@ -16,12 +16,14 @@ import (
 type UserRepository interface {
 	FindOne(ctx context.Context, id uint) (*sysManagement.UserModel, error)
 	FindOneByUsername(ctx context.Context, username string) (*sysManagement.UserModel, error)
+	FindOneByLDAPDN(ctx context.Context, dn string) (*sysManagement.UserModel, error)
 	FindOneWithRoles(ctx context.Context, id uint) (*sysManagement.UserModel, error)
 	List(ctx context.Context, page *common.PageInfo, deptID *uint) ([]*sysManagement.UserModel, int64, error)
 	Create(ctx context.Context, user *sysManagement.UserModel) error
 	Update(ctx context.Context, user *sysManagement.UserModel) error
 	Delete(ctx context.Context, id uint) error
 	UpdatePassword(ctx context.Context, id uint, newPasswordHash string) error
+	SetLDAPDN(ctx context.Context, id uint, dn string) error
 	ToggleActive(ctx context.Context, id uint, active bool) error
 	CountByRoleID(ctx context.Context, roleID uint) (int64, error)
 }
@@ -35,7 +37,7 @@ func NewUserRepository(db *sqlx.DB) UserRepository {
 	return &userRepository{db: db}
 }
 
-const userColumns = `id, created_at, updated_at, deleted_at, username, password, phone, email, active, dept_id`
+const userColumns = `id, created_at, updated_at, deleted_at, username, password, phone, email, ldap_dn, active, dept_id`
 
 func (r *userRepository) FindOne(ctx context.Context, id uint) (*sysManagement.UserModel, error) {
 	var user sysManagement.UserModel
@@ -52,6 +54,18 @@ func (r *userRepository) FindOne(ctx context.Context, id uint) (*sysManagement.U
 func (r *userRepository) FindOneByUsername(ctx context.Context, username string) (*sysManagement.UserModel, error) {
 	var user sysManagement.UserModel
 	err := r.db.GetContext(ctx, &user, "SELECT "+userColumns+" FROM sys_management_user WHERE username=$1 AND deleted_at IS NULL", username)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &user, nil
+}
+
+func (r *userRepository) FindOneByLDAPDN(ctx context.Context, dn string) (*sysManagement.UserModel, error) {
+	var user sysManagement.UserModel
+	err := r.db.GetContext(ctx, &user, "SELECT "+userColumns+" FROM sys_management_user WHERE ldap_dn=$1 AND deleted_at IS NULL", dn)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil
@@ -126,8 +140,8 @@ func (r *userRepository) Create(ctx context.Context, user *sysManagement.UserMod
 	user.CreatedAt = &now
 	user.UpdatedAt = &now
 
-	query := `INSERT INTO sys_management_user (created_at, updated_at, username, password, phone, email, active, dept_id)
-	           VALUES (:created_at, :updated_at, :username, :password, :phone, :email, :active, :dept_id)
+	query := `INSERT INTO sys_management_user (created_at, updated_at, username, password, phone, email, ldap_dn, active, dept_id)
+	           VALUES (:created_at, :updated_at, :username, :password, :phone, :email, :ldap_dn, :active, :dept_id)
 	           RETURNING id`
 	stmt, err := r.db.PrepareNamedContext(ctx, query)
 	if err != nil {
@@ -172,6 +186,13 @@ func (r *userRepository) UpdatePassword(ctx context.Context, id uint, newPasswor
 	_, err := r.db.ExecContext(ctx,
 		"UPDATE sys_management_user SET password = $1, updated_at = NOW() WHERE id = $2 AND deleted_at IS NULL",
 		newPasswordHash, id)
+	return err
+}
+
+func (r *userRepository) SetLDAPDN(ctx context.Context, id uint, dn string) error {
+	_, err := r.db.ExecContext(ctx,
+		"UPDATE sys_management_user SET ldap_dn = $1, updated_at = NOW() WHERE id = $2 AND deleted_at IS NULL",
+		dn, id)
 	return err
 }
 

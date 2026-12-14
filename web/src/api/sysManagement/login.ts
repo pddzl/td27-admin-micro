@@ -30,6 +30,15 @@ export function loginApi(data: LoginRequestData) {
   })
 }
 
+/** LDAP 登录并返回 Token */
+export function ldapLoginApi(data: LoginRequestData) {
+  return request<LoginResponseData>({
+    url: "/ldap-login",
+    method: "post",
+    data
+  })
+}
+
 // 登出
 export function logoutApi() {
   return request<ApiResponseData<null>>({

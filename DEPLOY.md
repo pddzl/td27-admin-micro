@@ -146,6 +146,41 @@ curl -H "Host: <your-ingress-host>" http://<node-ip>/health   # via web → gate
 Login is captcha-gated: `POST /captcha` then `POST /login` with
 `captcha_id` + `captcha`.
 
+### LDAP login
+
+Company LDAP accounts can sign in through the captcha-gated `POST /ldap-login`
+endpoint (same request shape as `/login`). LDAP support is disabled by default.
+To enable it, add an `LDAP` block to the **gitignored**
+`deploy/k8s-configs/basis.yaml` (never commit bind passwords) and run `make
+reconfig`:
+
+```yaml
+LDAP:
+  enabled: true
+  host: ldap.example.com
+  port: 636
+  use-ssl: true          # LDAPS; set false and start-tls: true for StartTLS
+  start-tls: false
+  ssl-skip-verify: false # dev only; certificate validation is on by default
+  root-ca-cert: /etc/td27/ldap-ca.crt  # optional private CA
+  bind-dn: cn=readonly,dc=example,dc=com
+  bind-password: "<secret>"
+  search-base-dns:
+    - ou=people,dc=example,dc=com
+  search-filter: "(sAMAccountName=%s)"  # %s is escaped and replaced with the username
+  attributes:
+    username: sAMAccountName
+    email: mail
+    name: cn
+  allow-sign-up: true
+  default-role-ids: []   # role IDs assigned when a local user is first created
+```
+
+Pods must be able to reach the LDAP server. A private CA certificate must be
+made available inside the basis container (e.g. via an additional Secret mount)
+when `root-ca-cert` is set. Migration `012_ldap_identity.sql` adds the LDAP
+identity column and runs automatically with the other `scripts/0*.sql` files.
+
 ## 7. Day-2 operations
 
 | Task | Command / action |

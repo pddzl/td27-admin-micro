@@ -1,6 +1,6 @@
 import type { LoginRequestData } from "@/api/sysManagement/login"
 import type { RoleInfo } from "@/api/sysManagement/user"
-import { loginApi, logoutApi } from "@/api/sysManagement/login"
+import { ldapLoginApi, loginApi, logoutApi } from "@/api/sysManagement/login"
 import { getUserInfoApi } from "@/api/sysManagement/user"
 import { resetPermissions } from "@/composables/usePermission"
 import { pinia } from "@/pinia"
@@ -35,6 +35,19 @@ export const useUserStore = defineStore("user", () => {
   /** 登录 */
   const login = async (loginData: LoginRequestData) => {
     const res = await loginApi({
+      username: loginData.username,
+      password: loginData.password,
+      captcha: loginData.captcha,
+      captcha_id: loginData.captcha_id
+    })
+    if (res.code === 0) {
+      token.value = res.data.token
+    }
+  }
+
+  /** LDAP 登录 */
+  const ldapLogin = async (loginData: LoginRequestData) => {
+    const res = await ldapLoginApi({
       username: loginData.username,
       password: loginData.password,
       captcha: loginData.captcha,
@@ -129,6 +142,7 @@ export const useUserStore = defineStore("user", () => {
     getInfo,
     userInfo,
     login,
+    ldapLogin,
     logout,
     resetToken,
     getAllRoleIds,
