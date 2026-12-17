@@ -4,9 +4,14 @@
  * 递归处理子路由
  */
 import type { RouteRecordRaw } from "vue-router"
+import type { SvgName } from "~virtual/svg-component"
 import type { MenuData } from "@/api/sysManagement/menu"
 
 const modules = import.meta.glob("@/pages/**/*.vue")
+
+// "el:" 前缀的菜单图标解析为 Element Plus 内置图标（已全局注册），
+// 其余按本地 SVG 图标名称处理
+const EL_ICON_PREFIX = "el:"
 
 export function dynamicImport(component: string) {
   if (component === "Layout") {
@@ -29,7 +34,9 @@ export function formatRouter(menuList: MenuData[], formatMenu: RouteRecordRaw[])
       redirect: menu.redirect,
       component: dynamicImport(menu.component),
       meta: {
-        svgIcon: menu.icon || undefined,
+        ...(menu.icon?.startsWith(EL_ICON_PREFIX)
+          ? { elIcon: menu.icon.slice(EL_ICON_PREFIX.length) }
+          : { svgIcon: (menu.icon || undefined) as SvgName | undefined }),
         affix: menu.affix,
         alwaysShow: menu.always_show,
         hidden: menu.hidden,

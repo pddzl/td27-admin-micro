@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import type { CascaderOption, FormInstance, FormRules } from "element-plus"
-import type { IconName } from "./icon.vue"
 import type { MenuDataModel } from "@/api/sysManagement/menu"
 import WarningBar from "@@/components/WarningBar/warningBar.vue"
 import { reactive, ref } from "vue"
@@ -163,7 +162,7 @@ const formData = reactive<{
   parent_id: number
   sort: number
   title: string
-  icon: IconName | ""
+  icon: string
   hidden: boolean
   affix: boolean
   keepAlive: boolean

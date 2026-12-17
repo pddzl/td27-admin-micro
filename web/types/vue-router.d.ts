@@ -17,9 +17,11 @@ declare module "vue-router" {
      */
     svgIcon?: SvgName
     /**
-     * @description 设置该路由的图标，直接使用 Element Plus 的 Icon（与 svgIcon 同时设置时，svgIcon 将优先生效）
+     * @description 设置该路由的图标，直接使用 Element Plus 的 Icon 名称
+     * （组件已在 plugins/element-plus-icons.ts 全局注册；与 svgIcon 同时
+     * 设置时，svgIcon 将优先生效）。后端菜单以 "el:" 前缀存储此类图标。
      */
-    elIcon?: ElementPlusIconsName
+    elIcon?: string
     /**
      * @description 默认 false，设置 true 的时候该路由不会在侧边栏出现
      */

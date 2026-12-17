@@ -1,12 +1,12 @@
 // import type * as ElementPlusIconsVue from "@element-plus/icons-vue"
-import type { SvgName } from "~virtual/svg-component"
 import { request } from "@/http/axios_n"
 
 // type ElementPlusIconsName = keyof typeof ElementPlusIconsVue
 
 export interface MenuData {
   menu_name: string
-  icon?: SvgName | ""
+  // 本地 SVG 图标名，或 "el:Xxx" 形式的 Element Plus 内置图标
+  icon?: string
   path: string
   component: string
   redirect: string
