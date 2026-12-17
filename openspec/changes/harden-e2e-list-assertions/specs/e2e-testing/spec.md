@@ -74,3 +74,23 @@ API-level checks are not acceptable evidence for such controls.
   count on expand, after every toggle
 - **AND** a toggle that never flips (or flips only once) is recorded as a
   defect, not a rendering quirk
+
+### Requirement: Clearing optional fields must erase the stored value
+
+Edit journeys MUST exercise clearing every optional field one at a time
+(clearable select, emptied input) and assert the cleared value is absent
+from both the post-update UI render and the database row. A successful
+response code is not acceptable evidence; a surviving old value after a
+successful clear MUST be recorded as a defect (dropped empty value in the
+mutation payload, e.g. `undefined` removed by `JSON.stringify`, or the
+backend treating nil as no-op).
+
+#### Scenario: Menu icon clear persists
+
+- **WHEN** the tester edits a row that has an optional icon set, clears the
+  icon select, and saves
+- **THEN** the update succeeds, the UI renders without the icon, and the
+  database row holds an empty icon value
+- **AND** if the old icon survives while every layer reports success, the
+  run records a defect and inspects the actual request body to localize
+  where the empty value was dropped

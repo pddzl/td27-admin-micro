@@ -37,6 +37,21 @@
 - [x] 5.3 Flow catalog: J12 — Tree expand/collapse journey (dept tree),
       coverage-map row included.
 
+## 6. Field-clearing journeys (added 2026-12-17)
+
+- [x] 6.1 SKILL.md ground rule: edit journeys must exercise CLEARING each
+      optional field; cleared value must be gone in UI and DB; explicit
+      empty value on the wire (mutation-payload sibling of dropped list
+      filters).
+- [x] 6.2 SKILL.md browser pitfall: "success toast after clearing is not
+      evidence" (`undefined` dropped by JSON.stringify → proto nil → old
+      value survives).
+- [x] 6.3 Flow catalog: J3 step 9 — field-clearing assertions, localized
+      via actual request body.
+- [x] 6.4 Spec delta: "Clearing optional fields must erase the stored
+      value" with menu-icon-clear scenario (root cause of the menu icon
+      bug fixed in e201ad06 port).
+
 ## 4. Verification
 
 - [x] 4.1 Docs self-check: all rules present, J11 defined, coverage map

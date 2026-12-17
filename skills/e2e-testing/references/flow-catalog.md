@@ -40,6 +40,12 @@ limited-permission account, ANY = both.
    clearing the filter restores the unfiltered total. A filter that changes
    nothing means the backend is dropping the key — replay the exact frontend
    payload to localize (UI → gateway → rpc → SQL).
+9. Field-clearing: edit the row and CLEAR each optional field one at a time
+   (clearable select, emptied input) → update succeeds AND the cleared value
+   is gone in the UI render and the DB row. A success toast with the old
+   value surviving means the empty value was dropped from the mutation
+   payload (e.g. `undefined` removed by `JSON.stringify`) or the backend
+   treats nil as no-op — inspect the actual request body, then localize.
 
 ## J4 — Permission-scoped experience (actors: ADMIN vs USER)
 

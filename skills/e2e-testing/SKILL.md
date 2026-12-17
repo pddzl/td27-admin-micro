@@ -32,6 +32,13 @@ API layer, then this skill to prove the product a user actually experiences.
   A control that renders but changes nothing is a defect — especially when
   the behavior depends on a prop only read at mount (e.g. tree
   `default-expand-all`), which a render-only check cannot catch.
+- Edit journeys must exercise CLEARING, not just setting: after a normal
+  edit, clear each optional field one at a time (select → clearable ×,
+  empty input) and assert the cleared value is GONE in the UI and the
+  database — "update returned success" proves nothing. A dropped empty
+  value is the mutation-payload sibling of dropped list filters: the wire
+  must carry an explicit empty value (or the backend must treat nil as
+  unset-allowed), and the post-update state decides PASS/FAIL.
 
 ## Phase 0 — Parameterize
 
@@ -127,6 +134,11 @@ green when one complete run of all journeys finishes with zero open bugs.
   control can render fine while silently no-oping after initial mount. Never
   judge a toggle by its presence — click it and assert the visible state
   actually flips (e.g. tree children appear/disappear), both directions.
+- A success toast after clearing a field is not evidence: frontend clears
+  often set the form value to `undefined`, which `JSON.stringify` silently
+  drops from the payload — the backend proto pointer stays nil and keeps the
+  old value, while every layer reports success. Always assert the cleared
+  field is absent in the post-update UI render AND the DB row.
 
 ## Evidence format
 
