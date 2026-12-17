@@ -140,7 +140,7 @@ func (h *MenuHandler) UpdateMenu(w http.ResponseWriter, r *http.Request) {
 		api.FailWithMessage(w, err.Error())
 		return
 	}
-	api.OkWithData(w, resp)
+	api.OkWithDetailed(w, resp, "更新成功")
 }
 
 func menuTreeToResp(tree []*menu_pb.MenuTreeResp) []map[string]interface{} {

@@ -194,7 +194,9 @@ function operateAction(formEl: FormInstance | undefined) {
         sort: formData.sort,
         redirect: formData.redirect,
         title: formData.title,
-        icon: formData.icon,
+        // 清空下拉框时 Element Plus 置为 undefined，JSON.stringify 会丢掉该键，
+        // 后端 proto 指针保持 nil 导致旧图标无法清除 —— 这里始终显式传字符串
+        icon: formData.icon ?? "",
         hidden: formData.hidden,
         affix: formData.affix,
         keep_alive: formData.keepAlive,
